@@ -90,6 +90,15 @@
   font-style: italic;
 }
 
+/* Beside the verdict both columns are narrower: cells pad less and a long
+   header or value may wrap at its spaces, so a grid fits its column without
+   scrolling sideways. Dates and numbers do not break. */
+:global([data-verdict-beside]) .table th,
+:global([data-verdict-beside]) .table td {
+  padding: var(--sp-1) var(--sp-2);
+  white-space: normal;
+}
+
 /* Beside the verdict (QuestionShell's WithVerdict) the grids stand in the
    verdict's column, one under the other: each gives up rows on its own. */
 :global([data-verdict-slot]) .tables {

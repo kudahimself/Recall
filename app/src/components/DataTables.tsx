@@ -25,6 +25,16 @@ function columnDecimals(t: SqlTable): number[] {
   );
 }
 
+/**
+ * A column name with a break opportunity at each camel-case hump and after
+ * each underscore (EffectiveDate, order_date), so beside the verdict, where
+ * headers may wrap, a long name can take two lines instead of widening the grid.
+ */
+function breakableName(name: string): React.ReactNode {
+  const parts = name.split(/(?<=[a-z0-9])(?=[A-Z])|(?<=_)(?=.)/);
+  return parts.map((part, i) => <React.Fragment key={i}>{i > 0 && <wbr />}{part}</React.Fragment>);
+}
+
 export const DataTables: React.FC<Props> = ({ tables }) => {
   if (!tables || tables.length === 0) return null;
   // A grid with rows to give up keeps at least its name, header and two rows.
@@ -39,7 +49,7 @@ export const DataTables: React.FC<Props> = ({ tables }) => {
               <thead>
                 <tr>
                   {t.columns.map(c => (
-                    <th key={c} scope="col">{c}</th>
+                    <th key={c} scope="col">{breakableName(c)}</th>
                   ))}
                 </tr>
               </thead>

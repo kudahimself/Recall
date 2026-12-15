@@ -48,6 +48,14 @@ describe('DataTables', () => {
     expect(screen.getByText('dbo.Visit')).toBeInTheDocument();
   });
 
+  it('lets a long column name break at its camel-case humps and underscores, keeping its text', () => {
+    render(<DataTables tables={[{ name: 'dbo.D', columns: ['EffectiveDate', 'order_date', 'Id'], rows: [] }]} />);
+    const [effective, orderDate, id] = screen.getAllByRole('columnheader');
+    const pieces = (h: HTMLElement) => Array.from(h.childNodes).map(n => (n.nodeName === 'WBR' ? '|' : n.textContent)).join('');
+    expect([effective, orderDate, id].map(h => h.textContent)).toEqual(['EffectiveDate', 'order_date', 'Id']);
+    expect([effective, orderDate, id].map(pieces)).toEqual(['Effective|Date', 'order_|date', 'Id']);
+  });
+
   it('pads a numeric column to its widest decimal places', () => {
     render(<DataTables tables={[{ name: 'dbo.P', columns: ['Id', 'Price'], rows: [[1, 129], [2, 24.99]] }]} />);
     expect(screen.getAllByRole('cell').map(c => c.textContent)).toEqual(['1', '129.00', '2', '24.99']);
