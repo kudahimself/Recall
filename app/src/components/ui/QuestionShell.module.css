@@ -323,6 +323,21 @@
   display: none;
 }
 
+/* With the sample data (fill in the blanks) the grids stand in the column
+   itself and give up rows first, down to each one's name, header and first
+   row; then a long explanation gives up height and scrolls inside the
+   verdict, which keeps at least its title line, so every grid stays in view. */
+.card[data-verdict-beside='data'] .with {
+  display: contents;
+}
+
+.card[data-verdict-beside='data'] .live {
+  flex: 0 1 auto;
+  min-height: calc(max(var(--kbd-h), var(--fs-body) * var(--lh-body)) + 2 * var(--sp-3) + 2 * var(--border-w));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .card[data-verdict-beside] .columns {
   grid-template-columns: var(--answer-columns-beside, minmax(0, 1fr));
 }

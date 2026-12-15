@@ -145,8 +145,10 @@
   min-height: var(--table-keep-h);
 }
 
-/* There each grid keeps its own name, header and first row (DataTables'
-   useFloors), not a fixed height that a wrapped header outgrows. */
+/* There each grid gives up rows before the verdict does, and keeps its own
+   name, header and first row (DataTables' useFloors), not a fixed height that
+   a wrapped header outgrows. */
 :global([data-verdict-beside='data']) :global([data-verdict-slot]) .tall {
+  flex-shrink: 9999;
   min-height: var(--grid-floor, var(--table-keep-h));
 }
