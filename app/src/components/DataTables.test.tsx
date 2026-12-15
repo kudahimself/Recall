@@ -1,9 +1,10 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { DataTables } from './DataTables';
 import { InlineText } from './ui/InlineText';
 import { PredictOutputQuestion } from './PredictOutputQuestion';
 import { MultipleChoiceQuestion } from './MultipleChoiceQuestion';
+import { ClozeCodeQuestion } from './ClozeCodeQuestion';
 import { questions } from '../data/questions';
 import { getCourseForTopic } from '../utils/courseConfig';
 import {
@@ -11,6 +12,7 @@ import {
   Difficulty,
   QuestionType,
   Topic,
+  ClozeCodeQuestion as ClozeQ,
   MultipleChoiceQuestion as MCQ,
   PredictOutputQuestion as PredictQ,
 } from '../types';
@@ -74,6 +76,60 @@ describe('DataTables', () => {
     expect(realNull).toHaveClass('null');
     expect(textNull).not.toHaveClass('null');
     expect(within(table('dbo.Empty')).getByText('(no rows)')).toBeInTheDocument();
+  });
+
+  it('lets a value of several words wrap, and keeps a one-word value (a date, a code, an email) whole', () => {
+    render(<DataTables tables={[{ name: 'dbo.C', columns: ['FullName', 'SignupDate', 'Code', 'Email'], rows: [['Ingrid Berg', '2024-03-14', 'C-001', 'ingrid@example.no']] }]} />);
+    const [fullName, ...oneWord] = screen.getAllByRole('cell');
+    expect(fullName).toHaveClass('words');
+    oneWord.forEach(cell => expect(cell).not.toHaveClass('words'));
+  });
+
+  describe('grids too wide to sit side by side', () => {
+    // jsdom has no layout: a stand-in ResizeObserver, and widths set by hand.
+    let notify: (() => void) | null = null;
+    const RealResizeObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+    beforeEach(() => {
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+        constructor(cb: () => void) { notify = cb; }
+        observe() {}
+        disconnect() { notify = null; }
+      };
+    });
+    afterEach(() => {
+      (globalThis as { ResizeObserver?: unknown }).ResizeObserver = RealResizeObserver;
+      notify = null;
+    });
+    const width = (el: Element, w: number, prop: 'offsetWidth' | 'clientWidth') =>
+      Object.defineProperty(el, prop, { configurable: true, value: w });
+    const layOut = (room: number, grids: number[]) => {
+      const box = screen.getByLabelText('Sample data');
+      width(box.parentElement!, room, 'clientWidth');
+      width(box, room, 'clientWidth');
+      screen.getAllByRole('figure').forEach((g, i) => width(g, grids[i], 'offsetWidth'));
+      act(() => notify?.());
+      return box;
+    };
+    const two = [
+      { name: 'dbo.DimCustomer', columns: ['A'], rows: [[1], [2], [3]] },
+      { name: 'dbo.FactOrders', columns: ['B'], rows: [[1], [2], [3]] },
+    ];
+
+    it('stand one under the other (each giving up rows) instead of wrapping onto a line that spills over the code', () => {
+      render(<DataTables tables={two} />);
+      expect(layOut(664, [641, 500])).toHaveClass('stacked');
+    });
+
+    it('sit side by side again once the room is there', () => {
+      render(<DataTables tables={two} />);
+      layOut(664, [641, 500]);
+      expect(layOut(1600, [790, 540])).not.toHaveClass('stacked');
+    });
+
+    it('a single grid never stacks', () => {
+      render(<DataTables tables={[two[0]]} />);
+      expect(layOut(400, [641])).not.toHaveClass('stacked');
+    });
   });
 });
 
@@ -141,6 +197,13 @@ describe('SQL questions show their tables above the code', () => {
     expect(screen.getByText('dbo.Payment')).toBeInTheDocument();
     expect(screen.getAllByRole('columnheader').map(h => h.textContent)).toEqual(['PaymentId', 'Amount']);
     expect(screen.getByText(/FROM dbo\.Payment/)).toBeInTheDocument();
+  });
+
+  it('a fill-in-the-blanks question wraps its long lines, so a narrowed column never hides the end of a line with blanks', () => {
+    const q = byId<ClozeQ>('tsql-joins-cloze-1');
+    render(<ClozeCodeQuestion question={q} onAnswer={() => {}} showHints={false} />);
+    expect(screen.getByText('dbo.DimCustomer')).toBeInTheDocument();
+    expect(screen.getByRole('figure', { name: 'Code with blanks' })).toHaveClass('wrap');
   });
 
   it('an MCQ renders its tables and its question text with inline code', () => {

@@ -141,6 +141,7 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
       language={question.language}
       label={languageLabel(question.language)}
       numbered
+      wrap
       aria-label="Code with blanks"
       slots={{
         marker: BLANK_MARKER,

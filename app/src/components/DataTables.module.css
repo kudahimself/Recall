@@ -90,13 +90,35 @@
   font-style: italic;
 }
 
-/* Beside the verdict both columns are narrower: cells pad less and a long
-   header or value may wrap at its spaces, so a grid fits its column without
-   scrolling sideways. Dates and numbers do not break. */
+/* Beside the verdict both columns are narrower: cells pad less, a header may
+   wrap at its humps and underscores and a value of several words at its
+   spaces, so a grid fits its column without scrolling sideways. In the answer's
+   column a value of one word (a date, a number, an email) does not break. */
 :global([data-verdict-beside]) .table th,
 :global([data-verdict-beside]) .table td {
   padding: var(--sp-1) var(--sp-2);
+}
+
+:global([data-verdict-beside]) .table th,
+:global([data-verdict-beside]) .table .words {
   white-space: normal;
+}
+
+/* The verdict's column is narrower still: a wide grid there may also break a
+   value at a hyphen (a date), so it fits without scrolling sideways. */
+:global([data-verdict-slot]) .table td {
+  white-space: normal;
+}
+
+/* Too wide to sit side by side (DataTables' useStacked), the grids stand one
+   under the other instead of wrapping, and each gives up rows on its own.
+   Shorter still, the box scrolls the grids inside itself, so the code and
+   the verdict after it stay in view. */
+.stacked {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* Beside the verdict (QuestionShell's WithVerdict) the grids stand in the
@@ -105,11 +127,13 @@
   display: contents;
 }
 
+.stacked .table,
 :global([data-verdict-slot]) .table {
   flex: none;
   max-height: none;
 }
 
+.stacked .tall,
 :global([data-verdict-slot]) .tall {
   flex: 0 1 auto;
   min-height: var(--table-keep-h);
