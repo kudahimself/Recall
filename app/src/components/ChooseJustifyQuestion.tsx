@@ -56,7 +56,6 @@ export const ChooseJustifyQuestion: React.FC<Props> = ({ question, onAnswer, sho
 
   return (
     <QuestionShell
-      dense
       className="choose-justify-question"
       question={question}
       format={QUESTION_FORMAT[QuestionType.CHOOSE_JUSTIFY]}
@@ -65,7 +64,7 @@ export const ChooseJustifyQuestion: React.FC<Props> = ({ question, onAnswer, sho
       action={action}
       hint={showHints && stage === 'decide' ? question.hints?.[0] : null}
       pickCount={stage === 'decide' ? decisions.length : stage === 'justify' ? reasons.length : undefined}
-      feedback={graded ? { verdict, title: banner.title, detail: banner.detail, body: <Prose text={question.explanation} /> } : null}
+      feedback={graded ? { verdict, title: banner.title, detail: banner.detail, body: <Prose text={question.explanation} />, wide: true } : null}
     >
       <div className={styles.decideJustify}>
         <section className={styles.step} aria-label="Your decision">

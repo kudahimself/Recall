@@ -12,6 +12,13 @@
   overflow: hidden;
 }
 
+/* With the verdict (QuestionShell's WithVerdict) it takes the room the verdict leaves, down to a few lines of page. */
+:global([data-verdict-slot]) .preview {
+  flex: 1 1 var(--preview-min-h);
+  height: auto;
+  min-height: var(--region-min-h);
+}
+
 .toolbar {
   flex: none;
   display: flex;

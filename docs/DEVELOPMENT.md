@@ -406,6 +406,11 @@ On `uncertain`, `CodingQuestion` shows reference solution and asks user to self-
 - `InlineText` / `Prose` - the one prose renderer, in every course: `code`, **bold** and fenced code blocks
 - `CodeBlock` - read-only code with line numbers and comments, syntax colours (`highlight`, from `utils/codeSyntax.ts`), diff marks (`marks`), and with `slots` the fields of a cloze; `TextAnswer` / `AnswerCompare` / `Blank` - typed answers, before and after grading
 - `QuestionShell` - the frame of a question: prompt, answer area, hints (`H`, one at a time), the banner (`FeedbackBanner`, with `ResultList` for a coding question's checks) in a live region, and one footer whose action becomes Next. It owns the question's keys and focus. After a miss, `S` (Show solution) opens `SolutionView`: a wide dialog with the reference beside the learner's code, the lines that differ marked (`utils/lineDiff.ts`, which folds whitespace, quote style and SQL case as the grader does), and a choice of the solution's `# OR` forms, opening on the closest. `QuestionRegion` and `AnswerColumns` lay out the answer area: a region gives up height and scrolls inside itself before the card would, and `fill` lets the code editor take the height left.
+  On a short wide screen (a laptop: `VERDICT_BESIDE_QUERY`, at least 1100px wide and at most 760px tall) the verdict sits beside the answer instead of under it, so the answer keeps the height it had while answering; `WithVerdict` moves a part of the question (sample tables, the live preview, the output comparison, the model answer) into the verdict's column there.
+  A fill in the blanks with sample data gives the verdict's column the width its grids need side by side (`sampleDataWidth`, between `--verdict-data-min` and `--verdict-data-max`).
+  In the verdict's column the grids fill each line and go onto the next when they must (`DataTables`' `useLines`); the lines give up rows first, down to a name, header and row each, and only then does a long explanation scroll inside the verdict.
+  Code in the narrowed answer column wraps its long lines there instead of scrolling sideways.
+  A coding question's "Not yet" stays under the editor, which is still being typed in; once the solution is shown beside the verdict, the learner's code sits over the closest accepted form of the solution, each as wide as the column.
 - `OptionList` - options (multiple choice, choose and justify), code lines (spot the flaw) or checkboxes (explain's key points), with 1-9 keys and word-and-icon marks after grading
 - Every question type renders on `QuestionShell`: cloze is a `CodeBlock` with a `Blank` in each slot; Parsons is two listboxes (the lines and your solution) over dnd-kit pointer drag; coding puts Monaco in a `fill` shell, with spent hints, the solution or the live preview beside it.
 - `Logo` - the top bar's elephant tile (`public/icon.svg`) and "Recall" wordmark
@@ -432,6 +437,7 @@ Layouts target a desktop or laptop viewport without page scrolling; below 768px 
 - No minimap; the code font and size of every code block (`--font-mono`, `--fs-code`)
 - Line numbers on
 - Read-only after correct answer
+- Suggestions show, but the code stays as typed (`EDITOR_AS_TYPED` in `utils/asTyped.ts`): a suggestion goes in only when the learner picks it (a click, or arrow keys then Tab), Enter is always a new line, and nothing auto-closes, surrounds or reformats; the plain text answers carry `FIELD_AS_TYPED` (no browser autocorrect, autocapitalise, autocomplete or spellcheck)
 - No Ctrl/Cmd+R binding (it reloads the page everywhere else); Reset is a button under the editor
 
 ### Persistence

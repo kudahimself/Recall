@@ -5,7 +5,9 @@ import { CodingQuestion as CQQuestion, CodeLanguage, Topic, AnswerMeta, Question
 import { gradeCodingSubmission, ValidationResult, ValidationVerdict } from '../utils/codeValidator';
 import { CREDIT_CORRECT_THRESHOLD } from '../utils/spacedRepetition';
 import { validateByComputedStyle } from '../utils/computedStyleValidator';
+import { solutionForms } from '../utils/lineDiff';
 import { SHORTCUTS } from '../keyboard/shortcuts';
+import { EDITOR_AS_TYPED } from '../utils/asTyped';
 import { DataTables } from './DataTables';
 import { Button } from './ui/Button';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
@@ -13,7 +15,7 @@ import { ResultItem, ResultList } from './ui/FeedbackBanner';
 import { Prose } from './ui/InlineText';
 import { KeyCombo } from './ui/Kbd';
 import { OptionList } from './ui/OptionList';
-import { AnswerColumns, QuestionRegion, QuestionShell, QuestionShellContext, ShellFeedback, ShellKeyAction } from './ui/QuestionShell';
+import { AnswerColumns, QuestionRegion, QuestionShell, QuestionShellContext, ShellFeedback, ShellKeyAction, WithVerdict } from './ui/QuestionShell';
 import { LivePreview } from './visual/LivePreview';
 import styles from './CodingQuestion.module.css';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
@@ -139,15 +141,18 @@ interface CodeEditorProps {
   onCheck: () => boolean;
   onReset?: () => void;
   editorRef: React.MutableRefObject<any>;
+  style?: React.CSSProperties;
 }
 
 /**
  * Monaco inside the question: the night theme from the tokens, the code font
- * and size of every code block, no minimap. Tab indents; Esc leaves (unless a
- * suggestion, find or snippet is open); Shift+Enter and Ctrl/Cmd+Enter check.
+ * and size of every code block, no minimap. Suggestions show but the code
+ * stays as typed (Enter is a new line, nothing auto-closes or reformats). Tab
+ * indents; Esc leaves (unless a suggestion, find or snippet is open);
+ * Shift+Enter and Ctrl/Cmd+Enter check.
  * The keys come from the shortcut registry, so the help overlay lists them.
  */
-function CodeEditor({ questionId, language, value, onChange, readOnly, onCheck, onReset, editorRef }: CodeEditorProps) {
+function CodeEditor({ questionId, language, value, onChange, readOnly, onCheck, onReset, editorRef, style }: CodeEditorProps) {
   const shell = useContext(QuestionShellContext);
   // Monaco registers its commands once, at mount: they call through refs.
   const checkRef = useRef(onCheck);
@@ -190,15 +195,8 @@ function CodeEditor({ questionId, language, value, onChange, readOnly, onCheck, 
     tabSize: 4,
     bracketPairColorization: { enabled: true },
     guides: { bracketPairs: true, indentation: true },
-    quickSuggestions: true,
-    suggestOnTriggerCharacters: true,
-    acceptSuggestionOnEnter: 'on' as const,
-    tabCompletion: 'on' as const,
-    wordBasedSuggestions: 'matchingDocuments' as const,
-    autoClosingBrackets: 'always' as const,
-    autoClosingQuotes: 'always' as const,
-    formatOnPaste: true,
-    formatOnType: true,
+    // Suggestions show, but the code stays as typed (utils/asTyped).
+    ...EDITOR_AS_TYPED,
     readOnly,
     // The editor follows its box through the observer set up at mount.
     automaticLayout: false,
@@ -248,7 +246,7 @@ function CodeEditor({ questionId, language, value, onChange, readOnly, onCheck, 
 
   const label = languageLabel(language);
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} style={style}>
       <div className={styles.monaco} ref={boxRef} onFocus={() => { touched.current = true; }}>
         <Editor
           key={questionId}
@@ -284,6 +282,13 @@ function CodeEditor({ questionId, language, value, onChange, readOnly, onCheck, 
 }
 
 const pct = (credit: number) => `${Math.round(credit * 100)}%`;
+
+/**
+ * How many lines a piece of code has, as --code-lines: where the learner's
+ * code and the solution share one column (the verdict beside them), each is
+ * no taller than its lines, so a short answer leaves its room to the other.
+ */
+const codeLines = (code: string) => ({ '--code-lines': Math.min(Math.max(code.split(/\r?\n/).length, 3), 24) }) as React.CSSProperties;
 
 export const CodingQuestion: React.FC<Props> = ({
   question,
@@ -459,7 +464,8 @@ export const CodingQuestion: React.FC<Props> = ({
   const checks = `${passCount} of ${testResults.length} ${testResults.length === 1 ? 'check passes' : 'checks pass'}`;
   let feedback: ShellFeedback | null = null;
   if (phase === 'review-fail') {
-    feedback = { verdict: 'partial', title: 'Not yet', detail: `${checks} · attempt ${submitCount}`, body: <ResultList items={results} /> };
+    // Still being typed: the banner stays under the editor, which keeps its width.
+    feedback = { verdict: 'partial', title: 'Not yet', detail: `${checks} · attempt ${submitCount}`, body: <ResultList items={results} />, below: true };
   } else if (phase === 'awaiting-self-grade') {
     feedback = {
       verdict: 'partial',
@@ -471,7 +477,7 @@ export const CodingQuestion: React.FC<Props> = ({
           <OptionList
             name={`self-grade-${question.id}`}
             label="Does your code do the same as the reference solution?"
-            caption={<p className={styles.ask}>Compare with the reference beside your code. Does yours do the same thing?</p>}
+            caption={<p className={styles.ask}>Compare your code with the reference. Does yours do the same thing?</p>}
             layout="list"
             options={[
               { id: 'same', text: 'Mine does the same thing', content: 'Mine does the same thing' },
@@ -533,6 +539,14 @@ export const CodingQuestion: React.FC<Props> = ({
   // ---- Beside the editor: hints spent, the live preview, or (once shown) the solution in their place ----
   const reference = (done && showSolution) || phase === 'awaiting-self-grade';
   const hintsShown = tiered && hintTier >= 1 && !done && !reference;
+  // Beside the code the solution is one accepted form, the closest to what the
+  // learner had when it opened (it does not jump while they go on editing); the
+  // large view (S) lists every form.
+  const inline = useMemo(() => {
+    const { forms, closest } = solutionForms(question.solution, reference ? code : undefined, question.language);
+    return { code: forms[closest] ?? question.solution, forms: forms.length };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reference, question.solution, question.language]);
   const hasTables = !!question.tables && question.tables.length > 0;
   const side = hasTables || previewActive || hintsShown || reference;
 
@@ -563,11 +577,12 @@ export const CodingQuestion: React.FC<Props> = ({
       <QuestionRegion grow>
         <AnswerColumns
           columns={side ? 'minmax(0, 1.3fr) minmax(0, 1fr)' : 'minmax(0, 1fr)'}
-          className={styles.workspace}
+          className={[styles.workspace, reference ? styles.compare : ''].filter(Boolean).join(' ')}
         >
           <CodeEditor
             questionId={question.id}
             language={question.language}
+            style={codeLines(code)}
             value={code}
             onChange={setCode}
             readOnly={done && passed}
@@ -578,7 +593,7 @@ export const CodingQuestion: React.FC<Props> = ({
           {side && (
             <div className={styles.side}>
               {/* The sample data sits beside the editor, where the query is written against it. */}
-              {hasTables && <DataTables tables={question.tables} />}
+              {hasTables && <WithVerdict><DataTables tables={question.tables} /></WithVerdict>}
               {hintsShown && question.tieredHints && (
                 <section className={styles.panel} aria-label="Hints">
                   <h3 className={styles.panelHead}>Signature</h3>
@@ -592,20 +607,29 @@ export const CodingQuestion: React.FC<Props> = ({
                 </section>
               )}
               {reference && (
-                <section className={[styles.panel, styles.fillPanel].join(' ')} aria-label={done ? 'Solution' : 'Reference solution'}>
-                  <h3 className={styles.panelHead}>{done ? 'Solution' : 'Reference solution'}</h3>
-                  <CodeBlock code={question.solution} language={question.language} numbered highlight fill />
+                <section
+                  className={[styles.panel, styles.fillPanel].join(' ')}
+                  style={codeLines(inline.code)}
+                  aria-label={done ? 'Solution' : 'Reference solution'}
+                >
+                  <h3 className={styles.panelHead}>
+                    {done ? 'Solution' : 'Reference solution'}
+                    {inline.forms > 1 && <span className={styles.panelNote}> · the closest of {inline.forms} accepted forms</span>}
+                  </h3>
+                  <CodeBlock code={inline.code} language={question.language} numbered highlight fill />
                 </section>
               )}
               {previewActive && !reference && (
-                <section className={[styles.panel, styles.fillPanel].join(' ')} aria-label="Preview">
-                  <h3 className={styles.panelHead}>Preview</h3>
-                  <LivePreview
-                    html={isHtml ? code : question.previewHtml ?? ''}
-                    css={isHtml ? undefined : code}
-                    tailwind={usesTailwind}
-                  />
-                </section>
+                <WithVerdict>
+                  <section className={[styles.panel, styles.fillPanel, styles.previewPanel].join(' ')} aria-label="Preview">
+                    <h3 className={styles.panelHead}>Preview</h3>
+                    <LivePreview
+                      html={isHtml ? code : question.previewHtml ?? ''}
+                      css={isHtml ? undefined : code}
+                      tailwind={usesTailwind}
+                    />
+                  </section>
+                </WithVerdict>
               )}
             </div>
           )}

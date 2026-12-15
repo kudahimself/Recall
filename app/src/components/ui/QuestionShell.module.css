@@ -61,6 +61,18 @@
   color: var(--text-2);
 }
 
+/* The answer and its verdict. One under the other they are the card's own
+   rows, so these two wrappers leave no box; side by side (below) they are a grid. */
+.mid,
+.aside {
+  display: contents;
+}
+
+/* Where a question's parts go to sit with the verdict (WithVerdict): unused while the verdict is under the answer. */
+.with {
+  display: none;
+}
+
 .body {
   flex: 0 1 auto;
   min-height: 0;
@@ -87,10 +99,10 @@
 
 /* A child marked data-shrink (the sample-data tables) gives up height the
    same way, but slower than a list or an editor (shrink 1 against their 5):
-   its rows scroll inside, and each grid keeps its header and two rows. */
+   its rows scroll inside, down to the least it keeps for itself (each grid
+   its name, header and two rows). */
 .body > [data-shrink] {
   flex: 0 1 auto;
-  min-height: 0;
 }
 
 /* A card that fills the column: its body and a growing region (the code
@@ -100,8 +112,17 @@
   height: 100%;
 }
 
+/* Short of room, the body gives up height first (its shrink dwarfs the
+   banner's), down to the editor's few lines; only then does a banner too tall
+   for what is left scroll inside itself. */
 .fill .body {
-  flex: 1 1 auto;
+  flex: 1 9999 auto;
+  min-height: calc(var(--region-min-h) + 2 * var(--sp-3));
+}
+
+.fill .live {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .body > .grow {
@@ -228,27 +249,143 @@
   color: var(--text-3);
 }
 
-/* A content-heavy type on a short laptop screen: the same type sizes, a little less air. */
+/* ---- The verdict beside the answer ----
+   A laptop screen is wide but short (VERDICT_BESIDE_QUERY in QuestionShell.tsx
+   sets data-verdict-beside): stacked, the verdict would take the answer's
+   height and leave it a few lines. Side by side the answer keeps the height
+   it had while answering, and the verdict has a column to itself, where a
+   long explanation scrolls without hiding the answer. */
+.card[data-verdict-beside] .mid {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: var(--sp-4);
+  padding-right: var(--sp-6);
+}
+
+.fill[data-verdict-beside] .mid {
+  flex: 1 1 auto;
+}
+
+/* An answer of two columns of sentences takes more of the width. */
+.card[data-verdict-beside='wide'] .mid {
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+}
+
+/* The verdict's column holds the sample data (fill in the blanks): it is as
+   wide as the grids side by side (--verdict-data-ch, from the data), within
+   bounds, so their values keep to one line and the code has the rest. */
+.card[data-verdict-beside='data'] .mid {
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(var(--verdict-data-min), min(var(--verdict-data-max), calc(var(--verdict-data-ch, 0) * 1ch + var(--sp-4))));
+}
+
+.card[data-verdict-beside] .body {
+  padding-right: 0;
+}
+
+.card[data-verdict-beside] .aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sp-3) 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The verdict is there at once, whole: nothing under it has to glide down. */
+.card[data-verdict-beside] .live {
+  flex: none;
+  display: block;
+  padding: 0;
+  transition: none;
+}
+
+.card[data-verdict-beside] .liveInner {
+  max-height: none;
+  overflow: visible;
+}
+
+/* What the question put with the verdict takes the rest of the column, and
+   gives up height before the column scrolls. */
+.card[data-verdict-beside] .with {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-height: 0;
+}
+
+.card[data-verdict-beside] .with:empty {
+  display: none;
+}
+
+/* With the sample data (fill in the blanks) the lines of grids stand in the
+   column itself and give up rows first, down to a name, header and row each
+   (DataTables). Only then does a long explanation give up height and scroll
+   inside the verdict, which keeps its title and a few lines; shorter still,
+   the column scrolls. */
+.card[data-verdict-beside='data'] .with {
+  display: contents;
+}
+
+.card[data-verdict-beside='data'] .live {
+  flex: 0 1 auto;
+  min-height: calc(4 * var(--fs-body) * var(--lh-body) + 2 * var(--sp-3) + 2 * var(--border-w));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.card[data-verdict-beside] .columns {
+  grid-template-columns: var(--answer-columns-beside, minmax(0, 1fr));
+}
+
+/* A very long prompt on a short screen scrolls inside the head, so it cannot take the answer's room. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .head {
+    max-height: var(--prompt-max-h);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Once there is a verdict it has been read: the answer and the verdict take a little more of the height. */
+  .card[data-verdict] .head {
+    max-height: var(--prompt-answered-max-h);
+  }
+}
+
+/* A short laptop screen: the same type sizes, a little less air, and the
+   difficulty and type down in the footer, so the answer has the room. */
 @media (max-height: 760px) {
-  .dense .meta {
+  .meta {
     display: none;
   }
 
-  .dense .footMeta {
+  .footMeta {
     display: inline-flex;
   }
 
-  .dense .head {
+  .head {
     padding-top: var(--sp-2);
     padding-bottom: var(--sp-2);
   }
 
-  .dense .body {
+  .body {
     padding-top: var(--sp-2);
     padding-bottom: var(--sp-2);
   }
 
-  .dense .liveOpen {
+  .liveOpen {
+    padding-bottom: var(--sp-2);
+  }
+
+  .card[data-verdict-beside] .aside {
+    padding-top: var(--sp-2);
     padding-bottom: var(--sp-2);
   }
 }

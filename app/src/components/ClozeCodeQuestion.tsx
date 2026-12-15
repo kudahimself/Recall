@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ClozeCodeQuestion as ClozeQ, CodeLanguage, Topic, QuestionType } from '../types';
 import { useShortcut } from '../keyboard/shortcuts';
-import { DataTables } from './DataTables';
+import { DataTables, sampleDataWidth } from './DataTables';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
 import { Prose } from './ui/InlineText';
-import { AnswerColumns, QuestionShell } from './ui/QuestionShell';
+import { AnswerColumns, QuestionShell, WithVerdict } from './ui/QuestionShell';
 import { Blank } from './ui/TextAnswer';
 import { LivePreview } from './visual/LivePreview';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
@@ -86,6 +86,13 @@ function assemble(template: string, values: readonly string[]): string {
 }
 
 /**
+ * With sample data under it, the verdict's column is at least wide enough for
+ * the explanation to take about this many lines: a long one in a narrow
+ * column would push the tables out of view.
+ */
+const VERDICT_LINES = 6;
+
+/**
  * Fill in the blanks: the worked example as a code block with an answer
  * field in place of each blank. Enter goes to the next blank and checks on
  * the last; Shift+Enter or Ctrl/Cmd+Enter check from any blank. Once checked,
@@ -141,6 +148,7 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
       language={question.language}
       label={languageLabel(question.language)}
       numbered
+      wrap
       aria-label="Code with blanks"
       slots={{
         marker: BLANK_MARKER,
@@ -182,17 +190,21 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
         verdict: right ? 'right' : 'wrong',
         title: right ? 'Correct' : 'Not quite',
         body: <Prose text={question.explanation} />,
+        data: question.tables?.length ? Math.max(sampleDataWidth(question.tables), Math.round(question.explanation.length / VERDICT_LINES)) : undefined,
       } : null}
     >
-      <DataTables tables={question.tables} />
+      {/* Beside the verdict the grids stand in its column: above the code they kept only a header or a name. */}
+      <WithVerdict><DataTables tables={question.tables} /></WithVerdict>
       {preview ? (
         <AnswerColumns columns="minmax(0, 1.2fr) minmax(0, 1fr)">
           {code}
-          <LivePreview
-            html={isHtml ? assembled : question.previewHtml ?? ''}
-            css={isHtml ? undefined : assembled}
-            tailwind={question.topic === Topic.TAILWIND}
-          />
+          <WithVerdict>
+            <LivePreview
+              html={isHtml ? assembled : question.previewHtml ?? ''}
+              css={isHtml ? undefined : assembled}
+              tailwind={question.topic === Topic.TAILWIND}
+            />
+          </WithVerdict>
         </AnswerColumns>
       ) : code}
     </QuestionShell>

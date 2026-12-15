@@ -4,7 +4,7 @@ import { answersWithoutPrintedOutput, outputInstruction, outputMatches } from '.
 import { DataTables } from './DataTables';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
 import { Prose } from './ui/InlineText';
-import { AnswerColumns, QuestionShell } from './ui/QuestionShell';
+import { AnswerColumns, QuestionShell, WithVerdict } from './ui/QuestionShell';
 import { AnswerCompare, TextAnswer } from './ui/TextAnswer';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
 
@@ -72,13 +72,16 @@ export const PredictOutputQuestion: React.FC<Props> = ({ question, onAnswer, sho
             placeholder={rendered ? 'Type your answer...' : 'Type the output you expect...'}
           />
         ) : (
-          <AnswerCompare
-            columns={sideBySide ? 1 : 2}
-            items={[
-              { label: rendered ? 'Your answer' : 'Your output', value: typed.replace(/\s+$/, ''), tone: right ? 'right' : 'wrong', mono: true },
-              ...(right ? [] : [{ label: rendered ? 'Expected answer' : 'Expected output', value: question.expectedOutput, tone: 'right' as const, mono: true }]),
-            ]}
-          />
+          // What was typed against what was expected reads with the verdict: it sits there when the verdict is beside the code.
+          <WithVerdict>
+            <AnswerCompare
+              columns={sideBySide ? 1 : 2}
+              items={[
+                { label: rendered ? 'Your answer' : 'Your output', value: typed.replace(/\s+$/, ''), tone: right ? 'right' : 'wrong', mono: true },
+                ...(right ? [] : [{ label: rendered ? 'Expected answer' : 'Expected output', value: question.expectedOutput, tone: 'right' as const, mono: true }]),
+              ]}
+            />
+          </WithVerdict>
         )}
       </AnswerColumns>
     </QuestionShell>

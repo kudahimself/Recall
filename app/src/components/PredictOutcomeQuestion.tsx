@@ -46,7 +46,6 @@ export const PredictOutcomeQuestion: React.FC<Props> = ({ question, onAnswer, sh
 
   return (
     <QuestionShell
-      dense
       className="predict-outcome-question"
       question={question}
       format={QUESTION_FORMAT[QuestionType.PREDICT_OUTCOME]}

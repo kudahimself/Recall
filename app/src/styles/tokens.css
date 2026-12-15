@@ -70,6 +70,11 @@
   --answer-short-w: 18rem;
   --measure: 36rem;
   --feedback-max-h: 46vh;
+  --prompt-max-h: 40vh;    /* a very long prompt on a short screen scrolls past this */
+  --prompt-answered-max-h: 30vh; /* and past this once there is a verdict to make room for */
+  --verdict-data-min: 38%;  /* the verdict's column when it also holds a question's sample tables: at least its usual share */
+  --verdict-data-max: 63%;  /* and at most this much of the card, so the code keeps a readable column */
+  --compare-min-w: 9.5rem; /* "your output" and "expected" sit side by side down to this width each */
   --screen-gap: var(--sp-4);   /* between the cards of a screen */
   --card-pad: var(--sp-5);     /* inside a card */
   --screen-pad-y: var(--sp-5); /* above a screen's first card */
@@ -78,6 +83,9 @@
   --job-min-w: 18rem;
   --table-max-h: 11.5rem;
   --table-min-h: 4.5rem;    /* a grid short of room keeps its header and two rows */
+  --table-keep-h: 6.25rem;  /* that, with the table's name over it */
+  --table-row-min-h: 3.375rem; /* beside the verdict, where height is shortest: its header and one row */
+  --table-line-min-h: 5.25rem; /* that, with the table's name over it */
   --region-min-h: 7.5rem;   /* a list or editor never shrinks below about four lines */
   --editor-min-h: 7rem;    /* three lines and the editor's key bar */
   --editor-phone-h: 50vh;  /* a phone's editor: half the screen, the page scrolls past it */

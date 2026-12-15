@@ -5,7 +5,7 @@ import { CREDIT_CORRECT_THRESHOLD } from '../utils/spacedRepetition';
 import { Eyebrow, Panel } from './ui/Card';
 import { InlineText, Prose } from './ui/InlineText';
 import { OptionList } from './ui/OptionList';
-import { QuestionShell } from './ui/QuestionShell';
+import { QuestionShell, WithVerdict } from './ui/QuestionShell';
 import { TextAnswer } from './ui/TextAnswer';
 import styles from './ReasoningQuestion.module.css';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
@@ -56,7 +56,6 @@ export const ExplainQuestion: React.FC<Props> = ({ question, onAnswer }) => {
 
   return (
     <QuestionShell
-      dense
       className="explain-question"
       question={question}
       format={QUESTION_FORMAT[QuestionType.EXPLAIN]}
@@ -101,18 +100,24 @@ export const ExplainQuestion: React.FC<Props> = ({ question, onAnswer }) => {
                 onToggle={id => toggle(Number(id))}
                 locked={stage !== 'tick'}
               />
-              {stage === 'tick' && (
-                <p className={styles.muted}>
-                  <strong className={styles.tally}>{ticked.size} of {total} · {standing}</strong>. Ticks are yours: Recall
-                  does not grade prose, so you mark what your answer actually said. {passBar} of {total} counts as correct.
-                </p>
-              )}
             </section>
           </div>
-          <Panel>
-            <Eyebrow>Model answer</Eyebrow>
-            <div className={styles.model}><Prose text={question.modelAnswer} /></div>
-          </Panel>
+          <div className={styles.side}>
+            {/* Beside the verdict once graded, where the screen puts the verdict beside the answer. */}
+            <WithVerdict>
+              <Panel>
+                <Eyebrow>Model answer</Eyebrow>
+                <div className={styles.model}><Prose text={question.modelAnswer} /></div>
+              </Panel>
+            </WithVerdict>
+            {/* Under the model answer, where there is room: the key points keep the height of their column. */}
+            {stage === 'tick' && (
+              <p className={styles.muted}>
+                <strong className={styles.tally}>{ticked.size} of {total} · {standing}</strong>. Ticks are yours: Recall
+                does not grade prose, so you mark what your answer actually said. {passBar} of {total} counts as correct.
+              </p>
+            )}
+          </div>
         </div>
       )}
     </QuestionShell>
