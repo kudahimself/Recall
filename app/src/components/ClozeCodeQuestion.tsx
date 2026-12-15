@@ -183,9 +183,11 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
         verdict: right ? 'right' : 'wrong',
         title: right ? 'Correct' : 'Not quite',
         body: <Prose text={question.explanation} />,
+        data: !!question.tables?.length,
       } : null}
     >
-      <DataTables tables={question.tables} />
+      {/* Beside the verdict the grids stand in its column: above the code they kept only a header or a name. */}
+      <WithVerdict><DataTables tables={question.tables} /></WithVerdict>
       {preview ? (
         <AnswerColumns columns="minmax(0, 1.2fr) minmax(0, 1fr)">
           {code}

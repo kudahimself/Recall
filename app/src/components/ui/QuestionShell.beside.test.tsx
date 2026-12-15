@@ -15,9 +15,10 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { questions } from '../../data/questions';
 import { SAMPLE_CHOOSE_JUSTIFY, SAMPLE_EXPLAIN } from '../../dev/sampleQuestions';
 import {
-  CodeLanguage, CodingQuestion as CQ, Difficulty, MultipleChoiceQuestion as MCQ, PredictOutputQuestion as POQ, QuestionType, Topic,
+  ClozeCodeQuestion as ClozeQ, CodeLanguage, CodingQuestion as CQ, Difficulty, MultipleChoiceQuestion as MCQ, PredictOutputQuestion as POQ, QuestionType, Topic,
 } from '../../types';
 import { ChooseJustifyQuestion } from '../ChooseJustifyQuestion';
+import { ClozeCodeQuestion } from '../ClozeCodeQuestion';
 import { CodingQuestion } from '../CodingQuestion';
 import { ExplainQuestion } from '../ExplainQuestion';
 import { MultipleChoiceQuestion } from '../MultipleChoiceQuestion';
@@ -194,6 +195,22 @@ describe('the verdict beside the answer', () => {
     withNav(<PredictOutputQuestion question={PREDICT} onAnswer={jest.fn()} showHints />);
     answerPredictWrong();
     expect(answerArea()).toContainElement(screen.getByText('Expected output'));
+  });
+
+  it('moves the sample data of a fill in the blanks to the verdict once checked, so the tables keep their rows', () => {
+    screenIs(true);
+    const cloze = questions.find(x => x.id === 'tsql-joins-cloze-1') as unknown as ClozeQ;
+    expect(cloze.tables?.length).toBeGreaterThan(1);
+    withNav(<ClozeCodeQuestion question={cloze} onAnswer={jest.fn()} showHints />);
+    // While answering the tables sit above the code they are read against.
+    expect(answerArea()).toContainElement(screen.getByLabelText('Sample data'));
+    screen.getAllByRole('textbox').forEach(box => fireEvent.change(box, { target: { value: 'x' } }));
+    fireEvent.click(screen.getByRole('button', { name: /Check answer/ }));
+    // The verdict's column takes more of the width, for the grids.
+    expect(card()).toHaveAttribute('data-verdict-beside', 'data');
+    expect(slot()).toContainElement(screen.getByLabelText('Sample data'));
+    expect(answerArea()).not.toContainElement(screen.getByLabelText('Sample data'));
+    expect(answerArea()).toContainElement(screen.getByLabelText('Code with blanks'));
   });
 
   it('gives the two columns of a choose and justify more of the width', () => {

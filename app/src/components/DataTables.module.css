@@ -110,6 +110,12 @@
   white-space: normal;
 }
 
+/* Given the wider column (QuestionShell's data-verdict-beside='data'), a value
+   keeps to one line: a wrapped row would take the height a grid's row needs. */
+:global([data-verdict-beside='data']) :global([data-verdict-slot]) .table td {
+  white-space: nowrap;
+}
+
 /* Too wide to sit side by side (DataTables' useStacked), the grids stand one
    under the other instead of wrapping, and each gives up rows on its own.
    Shorter still, the box scrolls the grids inside itself, so the code and
@@ -137,4 +143,10 @@
 :global([data-verdict-slot]) .tall {
   flex: 0 1 auto;
   min-height: var(--table-keep-h);
+}
+
+/* There each grid keeps its own name, header and first row (DataTables'
+   useFloors), not a fixed height that a wrapped header outgrows. */
+:global([data-verdict-beside='data']) :global([data-verdict-slot]) .tall {
+  min-height: var(--grid-floor, var(--table-keep-h));
 }

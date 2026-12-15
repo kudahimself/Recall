@@ -65,9 +65,31 @@ function useStacked(box: React.RefObject<HTMLDivElement | null>, tables: SqlTabl
   return stacked;
 }
 
+/**
+ * Each grid's name, header and first row, measured as its --grid-floor: in
+ * the verdict's column a grid short of room keeps that much, however its
+ * header wraps, so no grid is left showing a header or a name alone.
+ */
+function useFloors(box: React.RefObject<HTMLDivElement | null>, tables: SqlTable[] | undefined) {
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const grids = Array.from(el.children) as HTMLElement[];
+    const measure = () => grids.forEach(g => {
+      const parts = [g.querySelector('figcaption'), g.querySelector('thead'), g.querySelector('tbody tr')] as Array<HTMLElement | null>;
+      const border = g.offsetHeight - g.clientHeight;
+      g.style.setProperty('--grid-floor', `${parts.reduce((sum, p) => sum + (p?.offsetHeight ?? 0), border)}px`);
+    });
+    const observer = new ResizeObserver(measure);
+    grids.forEach(g => g.querySelectorAll('thead, tbody tr:first-child').forEach(p => observer.observe(p)));
+    return () => observer.disconnect();
+  }, [box, tables]);
+}
+
 export const DataTables: React.FC<Props> = ({ tables }) => {
   const box = useRef<HTMLDivElement>(null);
   const stacked = useStacked(box, tables);
+  useFloors(box, tables);
   if (!tables || tables.length === 0) return null;
   // A grid with rows to give up keeps at least its name, header and two rows.
   const tall = (t: SqlTable) => t.rows.length >= KEEP_ROWS;

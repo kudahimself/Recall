@@ -274,6 +274,13 @@
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
 }
 
+/* The verdict's column holds the sample data (fill in the blanks): its grids
+   take more of the width, so their values keep to one line and each grid
+   keeps a row in view; the code wraps in the narrower column. */
+.card[data-verdict-beside='data'] .mid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+}
+
 .card[data-verdict-beside] .body {
   padding-right: 0;
 }

@@ -87,18 +87,21 @@ describe('DataTables', () => {
 
   describe('grids too wide to sit side by side', () => {
     // jsdom has no layout: a stand-in ResizeObserver, and widths set by hand.
-    let notify: (() => void) | null = null;
+    // Every observer the grids set up (side by side or stacked, and each grid's floor) is told.
+    const observers = new Set<() => void>();
+    const notify = () => observers.forEach(cb => cb());
     const RealResizeObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
     beforeEach(() => {
       (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-        constructor(cb: () => void) { notify = cb; }
+        private cb: () => void;
+        constructor(cb: () => void) { this.cb = cb; observers.add(cb); }
         observe() {}
-        disconnect() { notify = null; }
+        disconnect() { observers.delete(this.cb); }
       };
     });
     afterEach(() => {
       (globalThis as { ResizeObserver?: unknown }).ResizeObserver = RealResizeObserver;
-      notify = null;
+      observers.clear();
     });
     const width = (el: Element, w: number, prop: 'offsetWidth' | 'clientWidth') =>
       Object.defineProperty(el, prop, { configurable: true, value: w });
@@ -107,7 +110,7 @@ describe('DataTables', () => {
       width(box.parentElement!, room, 'clientWidth');
       width(box, room, 'clientWidth');
       screen.getAllByRole('figure').forEach((g, i) => width(g, grids[i], 'offsetWidth'));
-      act(() => notify?.());
+      act(() => notify());
       return box;
     };
     const two = [
