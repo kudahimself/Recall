@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ClozeCodeQuestion as ClozeQ, CodeLanguage, Topic, QuestionType } from '../types';
 import { useShortcut } from '../keyboard/shortcuts';
-import { DataTables } from './DataTables';
+import { DataTables, sampleDataWidth } from './DataTables';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
 import { Prose } from './ui/InlineText';
 import { AnswerColumns, QuestionShell, WithVerdict } from './ui/QuestionShell';
@@ -91,6 +91,13 @@ function assemble(template: string, values: readonly string[]): string {
  * the last; Shift+Enter or Ctrl/Cmd+Enter check from any blank. Once checked,
  * each blank shows what was typed, and a wrong one shows the answer beside it.
  */
+/**
+ * With sample data under it, the verdict's column is at least wide enough for
+ * the explanation to take about this many lines: a long one in a narrow
+ * column would push the tables out of view.
+ */
+const VERDICT_LINES = 6;
+
 export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHints }) => {
   const count = question.blanks.length;
   const [values, setValues] = useState<string[]>(() => Array(count).fill(''));
@@ -183,7 +190,7 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
         verdict: right ? 'right' : 'wrong',
         title: right ? 'Correct' : 'Not quite',
         body: <Prose text={question.explanation} />,
-        data: !!question.tables?.length,
+        data: question.tables?.length ? Math.max(sampleDataWidth(question.tables), Math.round(question.explanation.length / VERDICT_LINES)) : undefined,
       } : null}
     >
       {/* Beside the verdict the grids stand in its column: above the code they kept only a header or a name. */}

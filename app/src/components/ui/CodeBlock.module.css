@@ -109,6 +109,15 @@
   overflow-wrap: anywhere;
 }
 
+/* Beside the verdict (QuestionShell, a laptop) the answer's column is narrower
+   than it was while answering: a long line wraps there too, so the code that
+   was read whole is not cut off once it is answered. A block that fills a
+   pane (the solution under the editor) keeps its lines and scrolls inside. */
+:global([data-verdict-beside]) .block:not(.fill) .line {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* On a phone, wrapping would break nearly every line: lines keep their shape and the
    block scrolls sideways inside itself, a changed line's colour running its whole length. */
 @media (max-width: 767px) {

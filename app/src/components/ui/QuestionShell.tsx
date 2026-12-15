@@ -59,8 +59,12 @@ export interface ShellFeedback {
   below?: boolean;
   /** Beside the answer, give the answer more of the width: it is two columns of sentences (choose and justify). */
   wide?: boolean;
-  /** Beside the answer, give the verdict's column more of the width: it holds the sample data (fill in the blanks), whose grids need it. */
-  data?: boolean;
+  /**
+   * Beside the answer, the verdict's column holds the sample data (fill in the
+   * blanks): about how wide its grids are side by side, in characters
+   * (DataTables' sampleDataWidth). The column is given that width, within bounds.
+   */
+  data?: number;
 }
 
 export interface ShellAction {
@@ -353,6 +357,7 @@ export function QuestionShell({
       data-graded={graded || undefined}
       data-verdict={hasFeedback || undefined}
       data-verdict-beside={beside ? (feedback?.wide ? 'wide' : feedback?.data ? 'data' : 'true') : undefined}
+      style={beside && feedback?.data ? { '--verdict-data-ch': feedback.data } as React.CSSProperties : undefined}
     >
       <header className={styles.head}>
         <p className={styles.meta}>{meta}</p>

@@ -110,16 +110,20 @@
   white-space: normal;
 }
 
-/* Given the wider column (QuestionShell's data-verdict-beside='data'), a value
-   keeps to one line: a wrapped row would take the height a grid's row needs. */
+/* Given the width its grids need (QuestionShell's data-verdict-beside='data'),
+   a value keeps to one line: a wrapped row would take the height a grid's row needs. */
 :global([data-verdict-beside='data']) :global([data-verdict-slot]) .table td {
   white-space: nowrap;
 }
 
-/* Too wide to sit side by side (DataTables' useStacked), the grids stand one
-   under the other instead of wrapping, and each gives up rows on its own.
-   Shorter still, the box scrolls the grids inside itself, so the code and
-   the verdict after it stay in view. */
+/* A line of grids that fit side by side (DataTables' useLines). While every
+   grid fits on the one line it leaves no box: the grids are the box's own. */
+.line {
+  display: contents;
+}
+
+/* More grids than fit side by side: the lines stand one under another instead
+   of wrapping, and each gives up rows on its own, down to a row each. */
 .stacked {
   flex-direction: column;
   flex-wrap: nowrap;
@@ -127,28 +131,50 @@
   overscroll-behavior: contain;
 }
 
-/* Beside the verdict (QuestionShell's WithVerdict) the grids stand in the
-   verdict's column, one under the other: each gives up rows on its own. */
+/* Every line keeps at least a name, header and row in view (--table-lines, from DataTables). */
+.stacked.keep {
+  min-height: calc(var(--table-lines, 1) * var(--table-line-min-h) + (var(--table-lines, 1) - 1) * var(--sp-3));
+}
+
+/* Beside the verdict (QuestionShell's WithVerdict) the lines stand in the
+   verdict's column itself, under the verdict, and give up rows the same way. */
 :global([data-verdict-slot]) .tables {
   display: contents;
 }
 
+.stacked .line,
+:global([data-verdict-slot]) .line {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 0;
+}
+
+/* A line with rows to give up keeps a name, header and one row. */
+.stacked .keepLine,
+:global([data-verdict-slot]) .keepLine {
+  flex: 0 1 auto;
+  min-height: var(--table-line-min-h);
+}
+
+/* Sharing the column with the verdict itself (fill in the blanks), the lines give up their rows before the verdict gives up any height. */
+:global([data-verdict-beside='data']) :global([data-verdict-slot]) .keepLine {
+  flex-shrink: 1000000;
+}
+
+/* In a line a grid is as wide as its columns, and no taller than the line. */
 .stacked .table,
 :global([data-verdict-slot]) .table {
   flex: none;
-  max-height: none;
 }
 
-.stacked .tall,
-:global([data-verdict-slot]) .tall {
-  flex: 0 1 auto;
-  min-height: var(--table-keep-h);
-}
-
-/* There each grid gives up rows before the verdict does, and keeps its own
-   name, header and first row (DataTables' useFloors), not a fixed height that
-   a wrapped header outgrows. */
-:global([data-verdict-beside='data']) :global([data-verdict-slot]) .tall {
-  flex-shrink: 9999;
-  min-height: var(--grid-floor, var(--table-keep-h));
+/* Its rows keep room for the scrollbar they get once the grid gives some up,
+   so that bar does not narrow the columns into scrolling sideways as well. */
+.stacked .scroll,
+:global([data-verdict-slot]) .scroll {
+  min-height: var(--table-row-min-h);
+  scrollbar-gutter: stable;
 }

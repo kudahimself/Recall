@@ -20,6 +20,7 @@ import {
 import { ChooseJustifyQuestion } from '../ChooseJustifyQuestion';
 import { ClozeCodeQuestion } from '../ClozeCodeQuestion';
 import { CodingQuestion } from '../CodingQuestion';
+import { sampleDataWidth } from '../DataTables';
 import { ExplainQuestion } from '../ExplainQuestion';
 import { MultipleChoiceQuestion } from '../MultipleChoiceQuestion';
 import { PredictOutputQuestion } from '../PredictOutputQuestion';
@@ -206,11 +207,22 @@ describe('the verdict beside the answer', () => {
     expect(answerArea()).toContainElement(screen.getByLabelText('Sample data'));
     screen.getAllByRole('textbox').forEach(box => fireEvent.change(box, { target: { value: 'x' } }));
     fireEvent.click(screen.getByRole('button', { name: /Check answer/ }));
-    // The verdict's column takes more of the width, for the grids.
+    // The verdict's column is as wide as the grids need, side by side.
     expect(card()).toHaveAttribute('data-verdict-beside', 'data');
+    expect(Number(card().style.getPropertyValue('--verdict-data-ch'))).toBeGreaterThanOrEqual(sampleDataWidth(cloze.tables));
     expect(slot()).toContainElement(screen.getByLabelText('Sample data'));
     expect(answerArea()).not.toContainElement(screen.getByLabelText('Sample data'));
     expect(answerArea()).toContainElement(screen.getByLabelText('Code with blanks'));
+  });
+
+  it('keeps the usual split for a fill in the blanks with no sample data', () => {
+    screenIs(true);
+    const cloze = questions.find(x => x.type === 'cloze_code' && !(x as unknown as ClozeQ).tables?.length) as unknown as ClozeQ;
+    withNav(<ClozeCodeQuestion question={cloze} onAnswer={jest.fn()} showHints />);
+    screen.getAllByRole('textbox').forEach(box => fireEvent.change(box, { target: { value: 'x' } }));
+    fireEvent.click(screen.getByRole('button', { name: /Check answer/ }));
+    expect(card()).toHaveAttribute('data-verdict-beside', 'true');
+    expect(card().style.getPropertyValue('--verdict-data-ch')).toBe('');
   });
 
   it('gives the two columns of a choose and justify more of the width', () => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render, screen, within } from '@testing-library/react';
-import { DataTables } from './DataTables';
+import { DataTables, sampleDataWidth } from './DataTables';
 import { InlineText } from './ui/InlineText';
 import { PredictOutputQuestion } from './PredictOutputQuestion';
 import { MultipleChoiceQuestion } from './MultipleChoiceQuestion';
@@ -87,7 +87,7 @@ describe('DataTables', () => {
 
   describe('grids too wide to sit side by side', () => {
     // jsdom has no layout: a stand-in ResizeObserver, and widths set by hand.
-    // Every observer the grids set up (side by side or stacked, and each grid's floor) is told.
+    // Every observer the grids set up is told.
     const observers = new Set<() => void>();
     const notify = () => observers.forEach(cb => cb());
     const RealResizeObserver = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
@@ -105,33 +105,95 @@ describe('DataTables', () => {
     });
     const width = (el: Element, w: number, prop: 'offsetWidth' | 'clientWidth') =>
       Object.defineProperty(el, prop, { configurable: true, value: w });
+    /** Give the box's parent this much room and each grid this width, then let the observers measure. */
     const layOut = (room: number, grids: number[]) => {
       const box = screen.getByLabelText('Sample data');
+      // eslint-disable-next-line testing-library/no-node-access -- the room is the parent's, which has no role of its own
       width(box.parentElement!, room, 'clientWidth');
-      width(box, room, 'clientWidth');
       screen.getAllByRole('figure').forEach((g, i) => width(g, grids[i], 'offsetWidth'));
       act(() => notify());
       return box;
     };
-    const two = [
-      { name: 'dbo.DimCustomer', columns: ['A'], rows: [[1], [2], [3]] },
-      { name: 'dbo.FactOrders', columns: ['B'], rows: [[1], [2], [3]] },
-    ];
+    /** The line (0, 1, ...) each grid ended up on, by its place in the box. */
+    const linesOf = (box: HTMLElement) =>
+      // eslint-disable-next-line testing-library/no-node-access -- which line a grid sits on is its parent in the box
+      screen.getAllByRole('figure').map(g => Array.from(box.children).indexOf(g.parentElement!));
+    const grid = (name: string) => ({ name, columns: ['A'], rows: [[1], [2], [3]] });
+    const two = [grid('dbo.DimCustomer'), grid('dbo.FactOrders')];
 
     it('stand one under the other (each giving up rows) instead of wrapping onto a line that spills over the code', () => {
       render(<DataTables tables={two} />);
-      expect(layOut(664, [641, 500])).toHaveClass('stacked');
+      const box = layOut(664, [641, 500]);
+      expect(box).toHaveClass('stacked');
+      expect(linesOf(box)).toEqual([0, 1]);
     });
 
     it('sit side by side again once the room is there', () => {
       render(<DataTables tables={two} />);
       layOut(664, [641, 500]);
-      expect(layOut(1600, [790, 540])).not.toHaveClass('stacked');
+      const box = layOut(1600, [790, 540]);
+      expect(box).not.toHaveClass('stacked');
+      expect(linesOf(box)).toEqual([0, 0]);
     });
 
     it('a single grid never stacks', () => {
       render(<DataTables tables={[two[0]]} />);
       expect(layOut(400, [641])).not.toHaveClass('stacked');
+    });
+
+    it('takes the room of the nearest ancestor with a box, when what holds the grids leaves none', () => {
+      // Beside the verdict of a fill in the blanks the grids' holder is display: contents, as wide as nothing.
+      render(
+        <div data-testid="column">
+          <div style={{ display: 'contents' }}>
+            <DataTables tables={two} />
+          </div>
+        </div>,
+      );
+      width(screen.getByTestId('column'), 600, 'clientWidth');
+      screen.getAllByRole('figure').forEach((g, i) => width(g, [280, 290][i], 'offsetWidth'));
+      act(() => notify());
+      expect(linesOf(screen.getByLabelText('Sample data'))).toEqual([0, 0]);
+      width(screen.getByTestId('column'), 500, 'clientWidth');
+      act(() => notify());
+      expect(linesOf(screen.getByLabelText('Sample data'))).toEqual([0, 1]);
+    });
+
+    const three = [grid('dbo.DimProduct'), grid('stg.Product'), grid('dbo.EtlRunLog')];
+
+    it('two narrow grids share a line and the wide one takes the next', () => {
+      render(<DataTables tables={three} />);
+      const box = layOut(700, [250, 330, 480]);
+      expect(linesOf(box)).toEqual([0, 0, 1]);
+      expect(box).toHaveClass('stacked');
+    });
+
+    it('sharing their row with a job they take a line each, leaving the rest of the row to it', () => {
+      render(
+        <div style={{ display: 'flex' }}>
+          <DataTables tables={three} />
+          <div>the job</div>
+        </div>,
+      );
+      expect(linesOf(layOut(700, [250, 330, 480]))).toEqual([0, 1, 2]);
+    });
+  });
+
+  describe('sampleDataWidth, about how wide the grids are side by side', () => {
+    it('counts each column at its longest text, as the grid prints it', () => {
+      // Id: "Id" and "1" -> 2; Price: "129.00" -> 6; each plus a cell's padding (2).
+      expect(sampleDataWidth([{ name: 'P', columns: ['Id', 'Price'], rows: [[1, 129], [2, 24.99]] }])).toBe(2 + 2 + 6 + 2);
+    });
+
+    it('adds the grids up, with a gap between them, and is nothing without data', () => {
+      const one = sampleDataWidth([{ name: 'A', columns: ['Name'], rows: [['Ingrid Berg']] }]);
+      const other = sampleDataWidth([{ name: 'B', columns: ['City'], rows: [[null]] }]);
+      expect(sampleDataWidth([
+        { name: 'A', columns: ['Name'], rows: [['Ingrid Berg']] },
+        { name: 'B', columns: ['City'], rows: [[null]] },
+      ])).toBe(one + other + 2);
+      expect(sampleDataWidth(undefined)).toBe(0);
+      expect(sampleDataWidth([])).toBe(0);
     });
   });
 });

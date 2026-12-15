@@ -274,11 +274,13 @@
   grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
 }
 
-/* The verdict's column holds the sample data (fill in the blanks): its grids
-   take more of the width, so their values keep to one line and each grid
-   keeps a row in view; the code wraps in the narrower column. */
+/* The verdict's column holds the sample data (fill in the blanks): it is as
+   wide as the grids side by side (--verdict-data-ch, from the data), within
+   bounds, so their values keep to one line and the code has the rest. */
 .card[data-verdict-beside='data'] .mid {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+  grid-template-columns:
+    minmax(0, 1fr)
+    minmax(var(--verdict-data-min), min(var(--verdict-data-max), calc(var(--verdict-data-ch, 0) * 1ch + var(--sp-4))));
 }
 
 .card[data-verdict-beside] .body {
@@ -323,17 +325,18 @@
   display: none;
 }
 
-/* With the sample data (fill in the blanks) the grids stand in the column
-   itself and give up rows first, down to each one's name, header and first
-   row; then a long explanation gives up height and scrolls inside the
-   verdict, which keeps at least its title line, so every grid stays in view. */
+/* With the sample data (fill in the blanks) the lines of grids stand in the
+   column itself and give up rows first, down to a name, header and row each
+   (DataTables). Only then does a long explanation give up height and scroll
+   inside the verdict, which keeps its title and a few lines; shorter still,
+   the column scrolls. */
 .card[data-verdict-beside='data'] .with {
   display: contents;
 }
 
 .card[data-verdict-beside='data'] .live {
   flex: 0 1 auto;
-  min-height: calc(max(var(--kbd-h), var(--fs-body) * var(--lh-body)) + 2 * var(--sp-3) + 2 * var(--border-w));
+  min-height: calc(4 * var(--fs-body) * var(--lh-body) + 2 * var(--sp-3) + 2 * var(--border-w));
   overflow-y: auto;
   overscroll-behavior: contain;
 }
