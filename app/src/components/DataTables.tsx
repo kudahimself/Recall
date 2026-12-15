@@ -6,6 +6,9 @@ interface Props {
   tables?: SqlTable[];
 }
 
+/** A grid short of room keeps its header and this many rows (--table-min-h); one with fewer has nothing to give up. */
+const KEEP_ROWS = 2;
+
 /**
  * Read-only previews of the tables a SQL question reads from. Each grid caps
  * its height and scrolls inside itself, so a long table never pushes the
@@ -24,10 +27,12 @@ function columnDecimals(t: SqlTable): number[] {
 
 export const DataTables: React.FC<Props> = ({ tables }) => {
   if (!tables || tables.length === 0) return null;
+  // A grid with rows to give up keeps at least its name, header and two rows.
+  const tall = (t: SqlTable) => t.rows.length >= KEEP_ROWS;
   return (
-    <div className={styles.tables} aria-label="Sample data" data-shrink>
+    <div className={[styles.tables, tables.some(tall) ? styles.keep : ''].filter(Boolean).join(' ')} aria-label="Sample data" data-shrink>
       {tables.map(t => { const decimals = columnDecimals(t); return (
-        <figure className={styles.table} key={t.name}>
+        <figure className={[styles.table, tall(t) ? styles.tall : ''].filter(Boolean).join(' ')} key={t.name}>
           <figcaption className={styles.name}>{t.name}</figcaption>
           <div className={styles.scroll}>
             <table>

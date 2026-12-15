@@ -145,6 +145,23 @@
   color: var(--text);
 }
 
+/* The verdict beside the answer (a short wide screen): Explain's model answer
+   is with the verdict, so the learner's answer and its key points take the two columns. */
+:global([data-verdict-beside]) .two {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:global([data-verdict-beside]) .two > .side:empty {
+  display: none;
+}
+
+:global([data-verdict-beside]) .two > .side:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  align-items: start;
+}
+
 @media (max-width: 767px) {
   .two,
   .flawGrid,

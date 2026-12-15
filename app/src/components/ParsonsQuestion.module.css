@@ -18,6 +18,11 @@
   }
 }
 
+/* With the verdict (a short wide screen) the preview takes the room the verdict leaves. */
+:global([data-verdict-slot]) .previewColumn {
+  flex: 1 1 auto;
+}
+
 .column {
   display: flex;
   flex-direction: column;

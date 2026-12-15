@@ -11,6 +11,16 @@
   min-height: 0;
 }
 
+/* Tables of a row or less have nothing to give up. With longer ones the grids
+   keep a name, header and two rows: squeezed further, a grid showed its name alone. */
+.tables:not(.keep) {
+  flex-shrink: 0;
+}
+
+.keep {
+  min-height: var(--table-keep-h);
+}
+
 .table {
   display: flex;
   flex-direction: column;
@@ -78,4 +88,20 @@
 .table .empty {
   color: var(--text-3);
   font-style: italic;
+}
+
+/* Beside the verdict (QuestionShell's WithVerdict) the grids stand in the
+   verdict's column, one under the other: each gives up rows on its own. */
+:global([data-verdict-slot]) .tables {
+  display: contents;
+}
+
+:global([data-verdict-slot]) .table {
+  flex: none;
+  max-height: none;
+}
+
+:global([data-verdict-slot]) .tall {
+  flex: 0 1 auto;
+  min-height: var(--table-keep-h);
 }

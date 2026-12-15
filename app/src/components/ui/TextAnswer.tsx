@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, X } from 'lucide-react';
+import { FIELD_AS_TYPED } from '../../utils/asTyped';
 import styles from './TextAnswer.module.css';
 
 interface TextAnswerProps {
@@ -24,7 +25,7 @@ interface TextAnswerProps {
   status?: 'right' | 'wrong';
 }
 
-/** The one typed-answer field: predicted output, a predicted value, an explanation. */
+/** The one typed-answer field: predicted output, a predicted value, an explanation. It keeps what is typed (utils/asTyped). */
 export function TextAnswer({ id, label, value, onChange, multiline, rows = 3, placeholder, mono, unit, onEnter, disabled, grow, status }: TextAnswerProps) {
   const cls = [styles.field, mono ? styles.mono : ''].filter(Boolean).join(' ');
   return (
@@ -46,8 +47,7 @@ export function TextAnswer({ id, label, value, onChange, multiline, rows = 3, pl
           onChange={e => onChange(e.target.value)}
           rows={rows}
           placeholder={placeholder}
-          spellCheck={false}
-          autoComplete="off"
+          {...FIELD_AS_TYPED}
           disabled={disabled || !!status}
         />
       ) : (
@@ -65,8 +65,7 @@ export function TextAnswer({ id, label, value, onChange, multiline, rows = 3, pl
               }
             }}
             placeholder={placeholder}
-            spellCheck={false}
-            autoComplete="off"
+            {...FIELD_AS_TYPED}
             disabled={disabled || !!status}
           />
           {unit && <span className={styles.unit}>{unit}</span>}
@@ -125,10 +124,7 @@ export function Blank({ index, count, value, onChange, widthCh, status, expected
       style={{ '--blank-ch': widthCh } as React.CSSProperties}
       value={value}
       onChange={e => onChange(e.target.value)}
-      spellCheck={false}
-      autoCapitalize="off"
-      autoCorrect="off"
-      autoComplete="off"
+      {...FIELD_AS_TYPED}
     />
   );
 }

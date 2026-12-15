@@ -42,7 +42,6 @@ export const SpotFlawQuestion: React.FC<Props> = ({ question, onAnswer, showHint
 
   return (
     <QuestionShell
-      dense
       className="spot-flaw-question"
       question={question}
       format={QUESTION_FORMAT[QuestionType.SPOT_FLAW]}

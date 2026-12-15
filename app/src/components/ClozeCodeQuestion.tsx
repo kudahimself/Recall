@@ -4,7 +4,7 @@ import { useShortcut } from '../keyboard/shortcuts';
 import { DataTables } from './DataTables';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
 import { Prose } from './ui/InlineText';
-import { AnswerColumns, QuestionShell } from './ui/QuestionShell';
+import { AnswerColumns, QuestionShell, WithVerdict } from './ui/QuestionShell';
 import { Blank } from './ui/TextAnswer';
 import { LivePreview } from './visual/LivePreview';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
@@ -188,11 +188,13 @@ export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHin
       {preview ? (
         <AnswerColumns columns="minmax(0, 1.2fr) minmax(0, 1fr)">
           {code}
-          <LivePreview
-            html={isHtml ? assembled : question.previewHtml ?? ''}
-            css={isHtml ? undefined : assembled}
-            tailwind={question.topic === Topic.TAILWIND}
-          />
+          <WithVerdict>
+            <LivePreview
+              html={isHtml ? assembled : question.previewHtml ?? ''}
+              css={isHtml ? undefined : assembled}
+              tailwind={question.topic === Topic.TAILWIND}
+            />
+          </WithVerdict>
         </AnswerColumns>
       ) : code}
     </QuestionShell>

@@ -27,7 +27,7 @@ import { Button } from './ui/Button';
 import { CodeBlock, languageLabel } from './ui/CodeBlock';
 import { splitComment } from '../utils/codeSyntax';
 import { Prose } from './ui/InlineText';
-import { AnswerColumns, QuestionRegion, QuestionShell, seededOrder } from './ui/QuestionShell';
+import { AnswerColumns, QuestionRegion, QuestionShell, seededOrder, WithVerdict } from './ui/QuestionShell';
 import { LivePreview } from './visual/LivePreview';
 import styles from './ParsonsQuestion.module.css';
 import { QUESTION_FORMAT } from '../utils/questionFormat';
@@ -413,7 +413,6 @@ export const ParsonsQuestion: React.FC<Props> = ({ question, onAnswer, showHints
       format={QUESTION_FORMAT[QuestionType.PARSONS]}
       task={`Put the lines you need in order${hasDistractors ? '; some lines do not belong' : ''}. Click or drag a line, or use the keys.`}
       graded={graded}
-      dense
       keys={[['Space', 'add'], ['Alt+ArrowUp/ArrowDown', 'move']]}
       action={{ label: 'Check answer', onAction: check, disabled: answer.length === 0 }}
       hint={showHints ? question.hints : null}
@@ -435,11 +434,15 @@ export const ParsonsQuestion: React.FC<Props> = ({ question, onAnswer, showHints
           onDragEnd={handleDragEnd}
           onDragCancel={() => setDragId(null)}
         >
-          <AnswerColumns columns={columns} className={[styles.board, preview ? styles.withPreview : ''].filter(Boolean).join(' ')}>
+          <AnswerColumns
+            columns={columns}
+            beside="minmax(0, 1fr) minmax(0, 1fr)"
+            className={[styles.board, preview ? styles.withPreview : ''].filter(Boolean).join(' ')}
+          >
             {graded && !right ? (
               <section className={styles.column} aria-label="Correct order">
                 <h3 className={styles.heading}>Correct order</h3>
-                <CodeBlock code={correctOrder.join('\n')} language={question.language} label={languageLabel(question.language)} numbered fill />
+                <CodeBlock code={correctOrder.join('\n')} language={question.language} label={languageLabel(question.language)} numbered fill wrap />
               </section>
             ) : (
               <section className={styles.column}>
@@ -506,14 +509,16 @@ export const ParsonsQuestion: React.FC<Props> = ({ question, onAnswer, showHints
             </section>
 
             {preview && (
-              <section className={`${styles.column} ${styles.previewColumn}`} aria-label="Preview">
-                <h3 className={styles.heading}>Preview</h3>
-                <LivePreview
-                  html={isHtml ? assembled : question.previewHtml ?? ''}
-                  css={isHtml ? undefined : assembled}
-                  tailwind={question.topic === Topic.TAILWIND}
-                />
-              </section>
+              <WithVerdict>
+                <section className={`${styles.column} ${styles.previewColumn}`} aria-label="Preview">
+                  <h3 className={styles.heading}>Preview</h3>
+                  <LivePreview
+                    html={isHtml ? assembled : question.previewHtml ?? ''}
+                    css={isHtml ? undefined : assembled}
+                    tailwind={question.topic === Topic.TAILWIND}
+                  />
+                </section>
+              </WithVerdict>
             )}
           </AnswerColumns>
 

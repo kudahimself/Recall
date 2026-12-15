@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, Lightbulb } from 'lucide-react';
 import { Question } from '../../types';
 import { isTypingTarget, useShortcut } from '../../keyboard/shortcuts';
+import { useMediaQuery } from '../../utils/useMediaQuery';
 import { Button } from './Button';
 import { FeedbackBanner, Verdict } from './FeedbackBanner';
 import { InlineText } from './InlineText';
@@ -27,9 +28,21 @@ export interface QuestionShellApi {
   primary: () => boolean;
   /** Leave a text box or editor: focus goes to the question, so single keys work again. */
   leave: () => void;
+  /**
+   * Where a part of the answer goes to sit with the verdict, while the verdict
+   * is beside the answer (see WithVerdict); null while it is under the answer.
+   */
+  verdictSlot: HTMLElement | null;
 }
 
 export const QuestionShellContext = createContext<QuestionShellApi | null>(null);
+
+/**
+ * A laptop screen: wide, but too short to stack the prompt, the answer, the
+ * verdict and the footer at full size. There the verdict sits beside the
+ * answer, so the answer keeps its height when the verdict lands.
+ */
+export const VERDICT_BESIDE_QUERY = '(min-width: 1100px) and (max-height: 760px)';
 
 export interface ShellFeedback {
   verdict: Verdict;
@@ -38,6 +51,14 @@ export interface ShellFeedback {
   detail?: React.ReactNode;
   /** The explanation and anything shown with it. */
   body?: React.ReactNode;
+  /**
+   * Keep the banner under the answer on every screen: the answer is still
+   * being typed (a coding check that failed and can be tried again), so it
+   * keeps its width.
+   */
+  below?: boolean;
+  /** Beside the answer, give the answer more of the width: it is two columns of sentences (choose and justify). */
+  wide?: boolean;
 }
 
 export interface ShellAction {
@@ -94,8 +115,6 @@ interface QuestionShellProps {
   typed?: boolean;
   /** Key hints for the answer area itself (Parsons' list keys), before the check key. */
   keys?: KeyHint[];
-  /** A content-heavy type (tables, two option lists, code lines): on a short screen it trades a little air for room. */
-  dense?: boolean;
   /** The card takes the whole column and a growing region (an editor) takes the height left. */
   fill?: boolean;
   className?: string;
@@ -148,7 +167,7 @@ function revealBelow(banner: HTMLElement | null, footer: HTMLElement | null) {
  */
 export function QuestionShell({
   question, format, task, graded, action, hint, hintAction, feedback, solution, solutionAction, onSolutionOpen, stage,
-  pickCount, typed = false, keys, dense = false, fill = false, className, children,
+  pickCount, typed = false, keys, fill = false, className, children,
 }: QuestionShellProps) {
   const nav = useContext(QuestionNavContext);
   const promptId = useId();
@@ -160,6 +179,8 @@ export function QuestionShell({
   // The solution was asked for through solutionAction (give up): it opens once the miss is graded.
   const [solutionAsked, setSolutionAsked] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [verdictSlot, setVerdictSlot] = useState<HTMLDivElement | null>(null);
+  const shortWide = useMediaQuery(VERDICT_BESIDE_QUERY);
 
   const hints = useMemo(
     () => (hint == null ? [] : (typeof hint === 'string' ? [hint] : [...hint]).filter(h => h.trim().length > 0)),
@@ -169,6 +190,8 @@ export function QuestionShell({
   const canShowSolution = missed && !!solution;
   const hasHint = !graded && !hintAction && hints.length > 0;
   const hasFeedback = !!feedback;
+  // On a short wide screen the verdict sits beside the answer, not under it.
+  const beside = shortWide && !!feedback && !feedback.below;
 
   const openSolution = () => {
     setSolutionOpen(true);
@@ -239,7 +262,8 @@ export function QuestionShell({
   const api = useMemo<QuestionShellApi>(() => ({
     primary: () => primaryRef.current(),
     leave: () => cardRef.current?.focus({ preventScroll: true }),
-  }), []);
+    verdictSlot: beside ? verdictSlot : null,
+  }), [beside, verdictSlot]);
 
   const nextHint = () => setHintsShown(n => (n >= hints.length ? 0 : n + 1));
 
@@ -321,10 +345,12 @@ export function QuestionShell({
   return (
     <article
       ref={cardRef}
-      className={[styles.card, dense ? styles.dense : '', fill ? styles.fill : '', className].filter(Boolean).join(' ')}
+      className={[styles.card, fill ? styles.fill : '', className].filter(Boolean).join(' ')}
       aria-labelledby={promptId}
       tabIndex={-1}
       data-graded={graded || undefined}
+      data-verdict={hasFeedback || undefined}
+      data-verdict-beside={beside ? (feedback?.wide ? 'wide' : 'true') : undefined}
     >
       <header className={styles.head}>
         <p className={styles.meta}>{meta}</p>
@@ -332,44 +358,51 @@ export function QuestionShell({
         {task && <p className={styles.task}>{task}</p>}
       </header>
 
-      <div className={styles.body} data-answer-area>
-        <QuestionShellContext.Provider value={api}>
-          {children}
-        </QuestionShellContext.Provider>
+      {/* The answer and its verdict: one under the other, or side by side on a short wide screen. */}
+      <div className={styles.mid}>
+        <div className={styles.body} data-answer-area>
+          <QuestionShellContext.Provider value={api}>
+            {children}
+          </QuestionShellContext.Provider>
 
-        {hasHint && hintsShown > 0 && (
-          <div className={styles.hint}>
-            <Lightbulb className={styles.hintIcon} aria-hidden="true" />
-            {hints.length === 1
-              ? <span><InlineText text={hints[0]} /></span>
-              : (
-                <ol className={styles.hintList}>
-                  {hints.slice(0, hintsShown).map((h, i) => <li key={i}><InlineText text={h} /></li>)}
-                </ol>
-              )}
-          </div>
-        )}
-      </div>
-
-      {/* The banner sits between the answer and the footer, outside the
-          scrolling body, so it is always in view with Next; a long answer
-          area gives up height instead. */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={[styles.live, revealed ? styles.liveOpen : ''].filter(Boolean).join(' ')}
-      >
-        <div className={styles.liveInner}>
-          {feedback && (
-            <FeedbackBanner
-              ref={bannerRef}
-              verdict={feedback.verdict}
-              title={feedback.title}
-              detail={feedback.detail ?? (missed ? nav?.missNote : undefined)}
-            >
-              {feedback.body}
-            </FeedbackBanner>
+          {hasHint && hintsShown > 0 && (
+            <div className={styles.hint}>
+              <Lightbulb className={styles.hintIcon} aria-hidden="true" />
+              {hints.length === 1
+                ? <span><InlineText text={hints[0]} /></span>
+                : (
+                  <ol className={styles.hintList}>
+                    {hints.slice(0, hintsShown).map((h, i) => <li key={i}><InlineText text={h} /></li>)}
+                  </ol>
+                )}
+            </div>
           )}
+        </div>
+
+        <div className={styles.aside}>
+          {/* Under the answer the banner sits between it and the footer,
+              outside the scrolling body, so it is always in view with Next; a
+              long answer area gives up height instead. */}
+          <div
+            role="status"
+            aria-live="polite"
+            className={[styles.live, revealed ? styles.liveOpen : ''].filter(Boolean).join(' ')}
+          >
+            <div className={styles.liveInner}>
+              {feedback && (
+                <FeedbackBanner
+                  ref={bannerRef}
+                  verdict={feedback.verdict}
+                  title={feedback.title}
+                  detail={feedback.detail ?? (missed ? nav?.missNote : undefined)}
+                >
+                  {feedback.body}
+                </FeedbackBanner>
+              )}
+            </div>
+          </div>
+          {/* What a question moves beside the verdict (WithVerdict) lands here. */}
+          <div className={styles.with} ref={setVerdictSlot} data-verdict-slot />
         </div>
       </div>
 
@@ -413,6 +446,18 @@ export function QuestionShell({
 }
 
 /**
+ * A part of the answer that goes with the verdict while the verdict sits
+ * beside the answer (a short wide screen): the sample data, the live preview,
+ * what was typed against what was expected, a model answer. It then takes
+ * none of the answer's width or height. On every other screen it stays where
+ * it is written.
+ */
+export function WithVerdict({ children }: { children: React.ReactNode }) {
+  const slot = useContext(QuestionShellContext)?.verdictSlot;
+  return slot ? createPortal(children, slot) : <>{children}</>;
+}
+
+/**
  * A part of the answer area that gives up height before the card would
  * scroll: it shrinks and scrolls inside itself (a long list of lines). With
  * `grow` it also takes the height left over (an editor in a `fill` card).
@@ -432,17 +477,21 @@ export function QuestionRegion({ grow = false, className, children, ...rest }: {
 /**
  * Side-by-side parts of an answer (code beside the answer box, the editor
  * beside the live preview), as grid columns such as
- * "minmax(0, 1.15fr) minmax(0, 1fr)". One column on a phone.
+ * "minmax(0, 1.15fr) minmax(0, 1fr)". One column on a phone, and one column
+ * while the verdict sits beside the answer (the answer is narrower then)
+ * unless `beside` names the columns to keep.
  */
-export function AnswerColumns({ columns, className, children, ...rest }: {
+export function AnswerColumns({ columns, beside, className, children, ...rest }: {
   columns: string;
+  /** The columns while the verdict sits beside the answer; one column unless given. */
+  beside?: string;
   className?: string;
   children: React.ReactNode;
 } & React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={[styles.columns, className].filter(Boolean).join(' ')}
-      style={{ '--answer-columns': columns } as React.CSSProperties}
+      style={{ '--answer-columns': columns, ...(beside ? { '--answer-columns-beside': beside } : {}) } as React.CSSProperties}
       {...rest}
     >
       {children}

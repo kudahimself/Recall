@@ -121,6 +121,14 @@
   gap: var(--sp-3);
   min-width: 0;
   min-height: 0;
+  /* More hints and data than the column holds scroll here, not the whole question. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Everything in it went to sit with the verdict (the sample data, the preview). */
+.side:empty {
+  display: none;
 }
 
 .panel {
@@ -147,6 +155,13 @@
   color: var(--text-3);
 }
 
+/* Beside a heading, in the same small type: which accepted form this is. */
+.panelNote {
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .scroll {
   max-height: var(--table-max-h);
   overflow: auto;
@@ -161,4 +176,45 @@
   margin: 0 0 var(--sp-1);
   font-size: var(--fs-small);
   color: var(--text-2);
+}
+
+/* ---- The verdict beside the answer (a short wide screen) ----
+   The learner's code and the solution share one column, the solution under
+   the code, each as wide as the column. They split its height evenly, but
+   neither is taller than its own lines, so the longer one takes what the
+   shorter leaves. The answer is settled, so the editor's key bar gives its
+   line to the code. */
+:global([data-verdict-beside]) .workspace {
+  display: flex;
+  flex-direction: column;
+}
+
+:global([data-verdict-beside]) .side {
+  display: contents;
+}
+
+:global([data-verdict-beside]) .editor,
+:global([data-verdict-beside]) .side > .fillPanel {
+  flex: 1 1 0;
+  --code-h: calc(var(--code-lines, 3) * var(--fs-code) * var(--lh-code));
+}
+
+/* Beside its solution: the lines, the editor's padding, and room for a sideways scrollbar. */
+:global([data-verdict-beside]) .compare .editor {
+  max-height: calc(var(--code-h) + var(--sp-4) + var(--sp-3) + 2 * var(--border-w));
+}
+
+/* The lines, the panel's heading, the block's padding, and the same scrollbar. */
+:global([data-verdict-beside]) .side > .fillPanel {
+  max-height: calc(var(--code-h) + var(--sp-12) + var(--scrollbar-w) + var(--sp-1));
+}
+
+:global([data-verdict-beside]) .bar {
+  display: none;
+}
+
+/* With the verdict the preview takes the room the verdict leaves (LivePreview keeps its own least height). */
+:global([data-verdict-slot]) .previewPanel {
+  flex: 1 1 auto;
+  min-height: 0;
 }
