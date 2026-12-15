@@ -86,18 +86,18 @@ function assemble(template: string, values: readonly string[]): string {
 }
 
 /**
- * Fill in the blanks: the worked example as a code block with an answer
- * field in place of each blank. Enter goes to the next blank and checks on
- * the last; Shift+Enter or Ctrl/Cmd+Enter check from any blank. Once checked,
- * each blank shows what was typed, and a wrong one shows the answer beside it.
- */
-/**
  * With sample data under it, the verdict's column is at least wide enough for
  * the explanation to take about this many lines: a long one in a narrow
  * column would push the tables out of view.
  */
 const VERDICT_LINES = 6;
 
+/**
+ * Fill in the blanks: the worked example as a code block with an answer
+ * field in place of each blank. Enter goes to the next blank and checks on
+ * the last; Shift+Enter or Ctrl/Cmd+Enter check from any blank. Once checked,
+ * each blank shows what was typed, and a wrong one shows the answer beside it.
+ */
 export const ClozeCodeQuestion: React.FC<Props> = ({ question, onAnswer, showHints }) => {
   const count = question.blanks.length;
   const [values, setValues] = useState<string[]>(() => Array(count).fill(''));
